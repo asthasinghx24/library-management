@@ -1,0 +1,347 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Library Management System</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+body {
+    background: #f4f6f2;
+    color: #26352c;
+    padding: 25px;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+}
+
+header {
+    background: linear-gradient(120deg, #173f35, #34765c);
+    color: white;
+    padding: 30px;
+    border-radius: 16px;
+    margin-bottom: 25px;
+}
+
+header h1 {
+    font-size: 28px;
+}
+
+header p {
+    color: #d5eadf;
+    margin-top: 8px;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    margin-bottom: 22px;
+}
+
+.stat, .panel {
+    background: white;
+    padding: 22px;
+    border-radius: 13px;
+    box-shadow: 0 3px 15px #0000000b;
+}
+
+.stat p {
+    color: #718078;
+    font-size: 14px;
+}
+
+.stat h2 {
+    color: #34765c;
+    font-size: 28px;
+    margin-top: 8px;
+}
+
+.panel {
+    margin-bottom: 22px;
+}
+
+.panel h3 {
+    margin-bottom: 17px;
+}
+
+.form {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #d8e0da;
+    border-radius: 8px;
+    outline: none;
+}
+
+input:focus {
+    border-color: #34765c;
+}
+
+button {
+    padding: 10px 14px;
+    border: none;
+    border-radius: 7px;
+    background: #34765c;
+    color: white;
+    cursor: pointer;
+    font-weight: 600;
+    margin: 5px 3px 5px 0;
+}
+
+button:hover {
+    opacity: .85;
+}
+
+.delete {
+    background: #d94d4d;
+}
+
+.return {
+    background: #317fba;
+}
+
+.search {
+    margin-bottom: 15px;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 650px;
+}
+
+th, td {
+    text-align: left;
+    padding: 14px;
+    border-bottom: 1px solid #edf0ed;
+}
+
+th {
+    background: #f1f6f2;
+    color: #52675b;
+}
+
+.status {
+    color: #23804e;
+    font-weight: bold;
+}
+
+.unavailable {
+    color: #d94d4d;
+    font-weight: bold;
+}
+
+@media(max-width: 650px) {
+    body { padding: 12px; }
+    .stats { grid-template-columns: 1fr; }
+    .form { grid-template-columns: 1fr; }
+    header { padding: 22px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+    <h1>📚 Library Management</h1>
+    <p>Manage your books and library records efficiently.</p>
+</header>
+
+<div class="stats">
+    <div class="stat">
+        <p>Total Copies</p>
+        <h2 id="total">0</h2>
+    </div>
+
+    <div class="stat">
+        <p>Available Copies</p>
+        <h2 id="available">0</h2>
+    </div>
+
+    <div class="stat">
+        <p>Issued Copies</p>
+        <h2 id="issued">0</h2>
+    </div>
+</div>
+
+<div class="panel">
+    <h3>➕ Add New Book</h3>
+
+    <div class="form">
+        <input id="title" placeholder="Book Title">
+        <input id="author" placeholder="Author Name">
+        <input id="isbn" placeholder="ISBN / Book ID">
+        <input id="copies" type="number" min="1" placeholder="Number of Copies">
+    </div>
+
+    <button onclick="addBook()">Add Book</button>
+</div>
+
+<div class="panel">
+    <h3>📖 Book Records</h3>
+
+    <input class="search" id="search"
+    placeholder="Search books..."
+    oninput="render()">
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Book</th>
+                    <th>Author</th>
+                    <th>ISBN</th>
+                    <th>Available</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody id="bookList"></tbody>
+        </table>
+    </div>
+</div>
+
+</div>
+
+<script>
+let books = JSON.parse(localStorage.getItem("libraryBooks")) || [];
+
+function save() {
+    localStorage.setItem("libraryBooks", JSON.stringify(books));
+    render();
+}
+
+function addBook() {
+    const title = document.getElementById("title").value.trim();
+    const author = document.getElementById("author").value.trim();
+    const isbn = document.getElementById("isbn").value.trim();
+    const copies = Number(document.getElementById("copies").value);
+
+    if (!title || !author || !isbn ||
+        !Number.isInteger(copies) || copies < 1) {
+        alert("Please enter valid details in all fields!");
+        return;
+    }
+
+    if (books.some(book => book.isbn === isbn)) {
+        alert("This ISBN already exists!");
+        return;
+    }
+
+    books.push({
+        id: Date.now(),
+        title,
+        author,
+        isbn,
+        copies,
+        available: copies
+    });
+
+    ["title", "author", "isbn", "copies"].forEach(id => {
+        document.getElementById(id).value = "";
+    });
+
+    save();
+}
+
+function issueBook(id) {
+    const book = books.find(b => b.id === id);
+
+    if (book && book.available > 0) {
+        book.available--;
+        save();
+    } else {
+        alert("No copies available!");
+    }
+}
+
+function returnBook(id) {
+    const book = books.find(b => b.id === id);
+
+    if (book && book.available < book.copies) {
+        book.available++;
+        save();
+    } else {
+        alert("All copies are already available!");
+    }
+}
+
+function deleteBook(id) {
+    if (confirm("Delete this book record?")) {
+        books = books.filter(b => b.id !== id);
+        save();
+    }
+}
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    }[c]));
+}
+
+function render() {
+    const query = document.getElementById("search").value.toLowerCase();
+
+    const filtered = books.filter(book =>
+        (book.title + " " + book.author + " " + book.isbn)
+        .toLowerCase().includes(query)
+    );
+
+    document.getElementById("bookList").innerHTML =
+        filtered.map(book => `
+        <tr>
+            <td>${escapeHTML(book.title)}</td>
+            <td>${escapeHTML(book.author)}</td>
+            <td>${escapeHTML(book.isbn)}</td>
+            <td class="${book.available ? "status" : "unavailable"}">
+                ${book.available}/${book.copies}
+            </td>
+            <td>
+                <button onclick="issueBook(${book.id})">Issue</button>
+                <button class="return" onclick="returnBook(${book.id})">Return</button>
+                <button class="delete" onclick="deleteBook(${book.id})">Delete</button>
+            </td>
+        </tr>
+    `).join("");
+
+    document.getElementById("total").textContent =
+        books.reduce((sum, b) => sum + b.copies, 0);
+
+    document.getElementById("available").textContent =
+        books.reduce((sum, b) => sum + b.available, 0);
+
+    document.getElementById("issued").textContent =
+        books.reduce((sum, b) => sum + b.copies - b.available, 0);
+}
+
+render();
+</script>
+
+</body>
+</html>
